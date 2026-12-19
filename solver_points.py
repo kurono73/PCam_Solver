@@ -604,7 +604,8 @@ class PCamPointSolver:
             props.track_1: p1_start.copy(),
             props.track_2: p2_start.copy(),
         }
-        depth_ref_mat = evaluated_matrix_world(context, props.clip_depth_object) if is_obj and props.clip_depth_object else None
+        # Use a rigid analysis frame; Follow Track still intersects the scaled mesh.
+        depth_ref_mat = matrix_without_scale(evaluated_matrix_world(context, props.clip_depth_object)) if is_obj and props.clip_depth_object else None
         depth_ref_inv = depth_ref_mat.inverted() if depth_ref_mat is not None else None
         depth_ref_quat_inv = depth_ref_mat.to_quaternion().inverted() if depth_ref_mat is not None else None
         camera_anchor_start = None
@@ -655,7 +656,7 @@ class PCamPointSolver:
                 solved_obj_quat = delta_rot_quat @ init_t_rot
                 depth_local_scale_ratio = None
                 if depth_ref_mat is not None:
-                    depth_curr_mat = evaluated_matrix_world(context, props.clip_depth_object)
+                    depth_curr_mat = matrix_without_scale(evaluated_matrix_world(context, props.clip_depth_object))
                     depth_curr_inv = depth_curr_mat.inverted()
                     vec_start_local = (depth_ref_inv @ p2_start) - (depth_ref_inv @ p1_start)
                     vec_curr_local = (depth_curr_inv @ p2_curr) - (depth_curr_inv @ p1_curr)
@@ -905,7 +906,8 @@ class PCamPointSolver:
             props.track_2: points_start_ref[1].copy(),
             props.track_3: points_start_ref[2].copy(),
         }
-        depth_ref_mat = evaluated_matrix_world(context, props.clip_depth_object) if is_obj and props.clip_depth_object else None
+        # Rotation and length ratios must use the same scale-free analysis frame.
+        depth_ref_mat = matrix_without_scale(evaluated_matrix_world(context, props.clip_depth_object)) if is_obj and props.clip_depth_object else None
         depth_ref_inv = depth_ref_mat.inverted() if depth_ref_mat is not None else None
         depth_ref_quat_inv = depth_ref_mat.to_quaternion().inverted() if depth_ref_mat is not None else None
         points_start_ref_local = [depth_ref_inv @ point for point in points_start_ref] if depth_ref_inv is not None else []
@@ -973,7 +975,7 @@ class PCamPointSolver:
                 depth_curr_inv = None
                 points_curr_local = None
                 if depth_ref_mat is not None:
-                    depth_curr_mat = evaluated_matrix_world(context, props.clip_depth_object)
+                    depth_curr_mat = matrix_without_scale(evaluated_matrix_world(context, props.clip_depth_object))
                     depth_curr_inv = depth_curr_mat.inverted()
                     points_curr_local = [depth_curr_inv @ point for point in points_curr]
                     local_scale = median_edge_scale(points_start_ref_local, points_curr_local)

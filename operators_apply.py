@@ -118,6 +118,14 @@ class OBJECT_OT_apply_tracking_data(PCamAnimationIO, PCamClipTrackSolver, PCamFo
             result = {'FINISHED'}
 
         if result == {'FINISHED'}:
+            disabled_constraints = 0
+            for constraint in target.constraints:
+                if not constraint.mute:
+                    constraint.mute = True
+                    disabled_constraints += 1
+            if disabled_constraints:
+                context.view_layer.update()
+                self.report({'INFO'}, f"Disabled {disabled_constraints} constraints on '{target.name}'.")
             self.select_baked_target(context, target)
         return result
 
